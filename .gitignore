@@ -1,24 +1,17 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# env files
+.env
+backend/.env
 
-node_modules
-dist
-dist-ssr
-*.local
+# databases
+*.sqlite
+*.sqlite3
+backend/database.sqlite
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# node
+node_modules/
+
+# build outputs
+dist/
+
+# android build
+android/app/build/

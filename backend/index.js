@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
@@ -6,6 +8,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import { initializeDatabase } from './database.js';
+
+import nodemailer from "nodemailer";
+import twilio from "twilio";
+import otpStore from "./otpStore.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -22,6 +28,65 @@ app.use(cors({
 }));
 
 app.use(bodyParser.json());
+
+// ===== OTP: SEND =====
+app.post("/send-otp", async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: "Email required" });
+  }
+
+  const otp = Math.floor(100000 + Math.random() * 900000);
+  otpStore[email] = otp;
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: "EduQuest OTP Verification",
+      text: `Your OTP is ${otp}`,
+    });
+
+    console.log("OTP SENT:", otp);
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP sent successfully",
+    });
+
+  } catch (error) {
+    console.error("Email OTP error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send OTP",
+    });
+  }
+});
+
+app.post("/verify-otp", (req, res) => {
+  const { email, otp } = req.body;
+
+  if (!email || !otp) {
+    return res.status(400).json({ message: "Email and OTP required" });
+  }
+
+  if (otpStore[email] && otpStore[email] == otp) {
+    delete otpStore[email]; // one-time use
+    return res.json({ message: "OTP verified" });
+  }
+
+  res.status(400).json({ message: "Invalid OTP" });
+});
 
 // SQLite3 setup
 let db;
